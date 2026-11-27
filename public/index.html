@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>建模组任务系统</title>
+<style>
+*{box-sizing:border-box} body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#fff;color:#000}
+header{background:#000;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:10}
+header h1{font-size:18px;margin:0 0 4px} header p{margin:0;font-size:12px;color:#fff}
+#sync{font-size:12px;color:#fff;margin-top:6px}
+#sync b{color:#fff}
+main{max-width:1100px;margin:0 auto;padding:14px 12px 40px}
+.card{background:#fff;border:1px solid #000;border-radius:12px;padding:14px;margin-bottom:12px}
+h2{font-size:16px;margin:0 0 10px} h3{font-size:14px;margin:14px 0 8px}
+.who{display:flex;gap:8px;flex-wrap:wrap}
+.who button{flex:1;min-width:70px;padding:10px 6px;border:2px solid #000;background:#fff;border-radius:10px;font-size:15px;color:#000;cursor:pointer}
+.who button.on{border-color:#f1018b;background:#f1018b;color:#fff;font-weight:700}
+.who button small{display:block;font-size:12px;color:#666;margin-top:2px}
+.who button.on small{color:#fff}
+input,select,textarea{width:100%;padding:10px;border:1px solid #000;border-radius:8px;font-size:15px;margin:4px 0 10px;background:#fff;color:#000}
+input:focus,select:focus,textarea:focus{outline:2px solid #f1018b}
+label{font-size:13px;color:#000;font-weight:700}
+textarea{min-height:64px;resize:vertical}
+button.act{background:#f1018b;color:#fff;border:0;border-radius:8px;padding:10px 14px;font-size:15px;font-weight:700;cursor:pointer}
+button.act:disabled{background:#999}
+button.ghost{background:#fff;border:1px solid #000;border-radius:8px;padding:8px 12px;font-size:14px;color:#000;cursor:pointer}
+.boards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:start}
+@media(max-width:820px){.boards{grid-template-columns:1fr}}
+.col h2{font-size:15px;padding:10px;border-radius:10px;background:#f1018b;color:#fff}
+.task{border:1px solid #000;border-radius:10px;padding:12px;margin-bottom:10px;background:#fff}
+.task.flash{animation:flash 2.5s ease}
+@keyframes flash{0%{border-color:#f1018b;box-shadow:0 0 0 3px #f1018b}100%{border-color:#000;box-shadow:none}}
+.task .t{font-weight:700;font-size:15px;line-height:1.4;color:#000}
+.badge{display:inline-block;font-size:12px;padding:3px 8px;border-radius:999px;background:#000;color:#fff;margin:4px 4px 0 0;font-weight:700}
+.badge.pri-最高{background:#f1018b;color:#fff}
+.badge.pri-高{background:#fff;color:#000;border:2px solid #f1018b}
+.badge.warn{background:#f1018b;color:#fff}
+.meta{font-size:13px;color:#000;line-height:1.7;margin-top:6px}
+.upd{font-size:12px;color:#333;border-top:1px dashed #000;margin-top:8px;padding-top:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.stat{background:#fff;border:1px solid #000;border-radius:10px;padding:10px}
+.stat b{font-size:20px;display:block;color:#000}.stat span{font-size:12px;color:#333}
+.empty{color:#666;font-size:14px;text-align:center;padding:18px 0}
+.hint{font-size:13px;color:#333;line-height:1.6}
+.err{color:#000;font-size:14px;min-height:20px;font-weight:700}
+.rules{border:2px solid #f1018b}
+.rules ol{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.8;color:#000}
+.hl{background:#f1018b;color:#fff;font-weight:700;padding:1px 6px;border-radius:4px}
+.warnbox{border:2px solid #f1018b;background:#fff;color:#000;font-weight:700;padding:8px 10px;border-radius:8px;font-size:14px;line-height:1.6;margin-top:8px}
+.warnbox .hl{font-size:14px}
+.checklist{border:2px solid #000;border-radius:8px;padding:10px;margin-top:8px;font-size:14px;line-height:1.9;color:#000}
+.checklist b{color:#000}
+.checklist label{display:block;font-weight:400}
+a{color:#000;font-weight:700}
+#fPriority{border:2px solid #f1018b}
+</style>
+</head>
+<body>
+<header>
+  <h1>建模组任务系统</h1>
+  <p>待领取 / 进行中 / 已提交 · 领取开始计时，提交资料后终结</p>
+  <div id="sync">同步状态：连接中…</div>
+</header>
+<main>
+  <div class="card">
+    <h2>第一步：选择身份进入</h2>
+    <div class="who" id="who"></div>
+    <p class="hint" id="whoHint">点自己的名字进入。v1 无密码，请勿把链接发给组外的人；后续可加密码登录。</p>
+  </div>
+
+  <div class="card rules">
+    <h2>新任务工单填写</h2>
+    <ol>
+      <li>新工作只需填写此表单，工单提交即为有效，截止日前将提前自动化通知，如有无法完成情况，需要<span class="hl">提前两日告知！！！</span></li>
+      <li>视频制作：初版时间为一周出图（初版为上传模型等大结构搭建）</li>
+      <li>别墅建模：每个案例—4张室外全景图/16:9大全景+4张主营产品近景效果图1:1+3张室内展示图1:1</li>
+      <li>工作安排前会告知是否优先级等级</li>
+    </ol>
+  </div>
+
+  <div class="card" id="adminBox" style="display:none">
+    <h2>管理员：发布任务（固定格式）</h2>
+    <div class="err" id="pubErr"></div>
+    <label>标题 *</label><input id="fTitle" placeholder="例如：159系列2+2安装动画">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div><label>项目类型 *</label><select id="fType" onchange="typeHint()"><option>销售制图</option><option>安装视频</option><option>别墅建模</option><option>工厂</option><option>跨组协作</option><option>其他（琐碎工作）</option></select><div class="hint" id="typeHint"></div></div>
+      <div><label>指派人 *</label><select id="fAssignee"><option>邓陶</option><option>卢浩楠</option><option>吴佛平</option></select></div>
+      <div><label>截止日期（待定请留空）</label><input id="fDeadline" type="date"></div>
+      <div><label>优先级 *（工作安排前会告知是否优先级等级）</label><select id="fPriority"><option>普通</option><option>高</option><option>最高</option></select></div>
+    </div>
+    <label>说明</label><textarea id="fDesc" placeholder="任务要求、注意事项，例如技术卡点、启动时间"></textarea>
+    <button class="act" onclick="publish()">发布任务</button>
+    <h3>管理员统计</h3>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <div class="boards">
+    <div class="col pending"><h2>待领取 <span id="cPending"></span></h2><div id="colPending"></div></div>
+    <div class="col progress"><h2>进行中 <span id="cProgress"></span></h2><div id="colProgress"></div></div>
+    <div class="col done"><h2>已提交 <span id="cDone"></span></h2><div id="colDone"></div></div>
+  </div>
+  <p class="hint">同步说明：页面每 4 秒自动同步一次，管理员改了任务、组员领取或提交，所有打开的页面都会更新，刚改过的卡片会高亮，卡片下方会写最后更新时间、是谁改的、改了什么。组员只能领取分给自己的任务，不能改任务格式。</p>
+</main>
+<script>
+let actor = localStorage.getItem('actor') || '';
+let state = null, lastVersion = 0, lastSeenAt = {};
+const MEMBERS = ['山中','邓陶','卢浩楠','吴佛平'];
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmtTime(iso){if(!iso) return ''; const d=new Date(iso); return d.toLocaleString('zh-CN',{hour12:false});}
+function fmtDate(s){return s||'待定';}
+function todayStr(){ return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Shanghai'}); }
+function daysUntil(deadline){
+  if(!deadline) return null;
+  const ms = new Date(deadline+'T00:00:00+08:00') - new Date(todayStr()+'T00:00:00+08:00');
+  return Math.round(ms/86400000);
+}
+function isOverdue(t){ if(t.status==='submitted'||!t.deadline) return false; return daysUntil(t.deadline) < 0; }
+function isNearDeadline(t){ if(t.status==='submitted'||!t.deadline) return false; const d=daysUntil(t.deadline); return d!==null && d>=0 && d<=2; }
+function defaultPlanDate(){
+  const d=new Date(todayStr()+'T00:00:00+08:00'); d.setDate(d.getDate()+7);
+  return d.toLocaleDateString('en-CA',{timeZone:'Asia/Shanghai'});
+}
+function typeHint(){
+  const v=document.getElementById('fType').value;
+  const el=document.getElementById('typeHint');
+  if(v==='安装视频') el.textContent='初版时间为一周出图（初版为上传模型等大结构搭建）。';
+  else if(v==='别墅建模') el.textContent='交付：4张室外全景图（16:9大全景）+4张主营产品近景效果图（1:1）+3张室内展示图（1:1）。';
+  else el.textContent='';
+}
+function renderWho(){
+  document.getElementById('who').innerHTML = MEMBERS.map(m=>
+    `<button class="${actor===m?'on':''}" onclick="setActor('${m}')">${m}<small>${m==='山中'?'管理员':'组员'}</small></button>`).join('');
+  document.getElementById('adminBox').style.display = actor==='山中' ? '' : 'none';
+  document.getElementById('whoHint').textContent = actor ? `当前身份：${actor}${actor==='山中'?'（管理员，可发布和修改任务）':'（组员，只能领取分给自己的任务）'}` : '点自己的名字进入。v1 无密码，请勿把链接发给组外的人；后续可加密码登录。';
+}
+function setActor(m){ actor=m; localStorage.setItem('actor',m); renderWho(); render(); }
+async function api(path, body, method){
+  const r = await fetch(path,{method:method||(body?'POST':'GET'),headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  const j = await r.json();
+  if(!r.ok) throw new Error(j.error||('请求失败 '+r.status));
+  return j;
+}
+async function publish(){
+  const err=document.getElementById('pubErr'); err.textContent='';
+  try{
+    await api('/api/tasks',{actor,title:document.getElementById('fTitle').value,type:document.getElementById('fType').value,assignee:document.getElementById('fAssignee').value,deadline:document.getElementById('fDeadline').value,priority:document.getElementById('fPriority').value,description:document.getElementById('fDesc').value});
+    document.getElementById('fTitle').value=''; document.getElementById('fDesc').value=''; document.getElementById('fDeadline').value='';
+    await load();
+  }catch(e){ err.textContent=e.message; }
+}
+async function claim(id, planned){
+  try{ await api('/api/tasks/'+id+'/claim',{actor,plannedDate:planned||undefined}); await load(); }
+  catch(e){ alert(e.message); }
+}
+async function plan(id){
+  const v=document.getElementById('plan-'+id).value; if(!v){alert('请先选计划完成日期');return;}
+  try{ await api('/api/tasks/'+id+'/plan',{actor,plannedDate:v}); await load(); }catch(e){ alert(e.message); }
+}
+async function submitTask(id){
+  const note=document.getElementById('note-'+id).value, link=document.getElementById('link-'+id).value;
+  try{ const j=await api('/api/tasks/'+id+'/submit',{actor,submitNote:note,submitLink:link}); alert('已提交，总用时：'+(j.durationText||'')); await load(); }
+  catch(e){ alert(e.message); }
+}
+async function editTask(id){
+  const t=state.tasks.find(x=>x.id===id); if(!t) return;
+  const title=prompt('标题',t.title); if(title===null) return;
+  const deadline=prompt('截止日期 YYYY-MM-DD，待定请留空',t.deadline||''); if(deadline===null) return;
+  const priority=prompt('优先级：普通 / 高 / 最高',t.priority); if(priority===null) return;
+  const desc=prompt('说明',t.description||''); if(desc===null) return;
+  try{ await api('/api/tasks/'+id,{actor,title,deadline,priority,description:desc},'PATCH'); await load(); }
+  catch(e){ alert(e.message); }
+}
+function card(t){
+  const flash = lastSeenAt[t.id] && (Date.now()-lastSeenAt[t.id]<10000);
+  const canClaim = actor===t.assignee && t.status==='pending';
+  const canDo = actor===t.assignee && t.status==='in_progress';
+  const near = isNearDeadline(t), over = isOverdue(t);
+  let h=`<div class="task ${flash?'flash':''}"><div class="t">${esc(t.title)}</div>
+  <div><span class="badge">${esc(t.type)}</span><span class="badge">指派：${esc(t.assignee)}</span><span class="badge pri-${esc(t.priority)}">${esc(t.priority)}优先级</span>${over?'<span class="badge warn">已逾期</span>':near?'<span class="badge warn">距截止不足2天</span>':''}</div>
+  <div class="meta">截止：${fmtDate(t.deadline)}<br>说明：${esc(t.description)||'—'}</div>`;
+  if(over) h+=`<div class="warnbox">已逾期，请尽快完成或告知管理员。</div>`;
+  else if(near) h+=`<div class="warnbox">距截止不足2天，请抓紧完成。</div>`;
+  if(t.claimedAt) h+=`<div class="meta">领取时间：${fmtTime(t.claimedAt)}（开始计时）<br>计划完成：${fmtDate(t.plannedDate)}</div>`;
+  if(t.status==='submitted') h+=`<div class="meta">提交时间：${fmtTime(t.submittedAt)}<br>总用时：<b>${esc(t.durationText||'')}</b><br>提交资料：${esc(t.submitNote)}${t.submitLink?`<br><a href="${esc(t.submitLink)}" target="_blank" rel="noopener">资料链接</a>`:''}</div>`;
+  h+=`<div class="upd">最后更新：${fmtTime(t.updatedAt)} · 由${esc(t.updatedBy)}更新 · ${esc(t.updatedWhat||'')}</div>`;
+  if(canClaim){
+    const defPlan = t.type==='安装视频' ? defaultPlanDate() : '';
+    h+=`<div class="row"><input type="date" id="plan-${t.id}" style="flex:1;margin:0" value="${defPlan}" placeholder="计划完成日期"><button class="act" onclick="claim('${t.id}',document.getElementById('plan-${t.id}').value)">领取任务</button></div>`;
+    if(t.type==='安装视频') h+=`<div class="warnbox">初版时间为一周出图（初版为上传模型等大结构搭建）。计划完成日期已默认填为领取日+7天，可改。</div>`;
+    h+=`<div class="hint">领取后立即开始计时，可先填计划完成日期再领。</div>`;
+  }
+  if(canDo){
+    h+=`<div class="warnbox">如无法按时完成，请<span class="hl">提前两日告知管理员</span>。</div>
+    <div class="row"><input type="date" id="plan-${t.id}" style="flex:1;margin:0" value="${esc(t.plannedDate||'')}" onchange="plan('${t.id}')"></div>`;
+    if(t.type==='安装视频') h+=`<div class="hint">初版时间为一周出图（初版为上传模型等大结构搭建）。</div>`;
+    if(t.type==='别墅建模') h+=`<div class="checklist"><b>别墅建模交付清单（按此清单交）：</b><label><input type="checkbox" style="width:auto;margin:0 6px 0 0"> 4张室外全景图（16:9大全景）</label><label><input type="checkbox" style="width:auto;margin:0 6px 0 0"> 4张主营产品近景效果图（1:1）</label><label><input type="checkbox" style="width:auto;margin:0 6px 0 0"> 3张室内展示图（1:1）</label></div>`;
+    h+=`<label>提交资料说明 *</label><textarea id="note-${t.id}" placeholder="${t.type==='别墅建模'?'按交付清单写：4张室外全景图（16:9）+4张主营产品近景效果图（1:1）+3张室内展示图（1:1），并附链接':'例如：成片视频、工程文件、截图说明'}"></textarea><label>资料链接</label><input id="link-${t.id}" placeholder="网盘/在线文档链接（可选）"><button class="act" onclick="submitTask('${t.id}')">提交资料，终结任务</button>`;
+  }
+  if(actor==='山中') h+=`<div class="row"><button class="ghost" onclick="editTask('${t.id}')">管理员修改</button></div>`;
+  if(actor && actor!==t.assignee && t.status==='pending') h+=`<div class="hint">这条任务分给 ${esc(t.assignee)}，你不能领取。</div>`;
+  return h+'</div>';
+}
+function renderStats(){
+  if(actor!=='山中'||!state) return;
+  const done=state.tasks.filter(t=>t.status==='submitted');
+  const avg = done.length ? Math.round(done.reduce((a,t)=>a+(t.durationMs||0),0)/done.length/60000) : 0;
+  const overdue = state.tasks.filter(isOverdue).length;
+  const per = MEMBERS.filter(m=>m!=='山中').map(m=>{
+    const ts=state.tasks.filter(t=>t.assignee===m);
+    return `<div class="stat"><b>${ts.filter(t=>t.status==='submitted').length}/${ts.length}</b><span>${m} 已提交/总数</span></div>`;
+  }).join('');
+  document.getElementById('stats').innerHTML =
+    `<div class="stat"><b>${state.tasks.length}</b><span>任务总数</span></div>
+     <div class="stat"><b>${overdue}</b><span>已逾期</span></div>
+     <div class="stat"><b>${done.length?Math.floor(avg/1440)+'天 '+Math.floor(avg%1440/60)+'小时 '+(avg%60)+'分钟':'—'}</b><span>平均用时（已提交）</span></div>`+per;
+}
+function render(){
+  if(!state) return;
+  const by=s=>state.tasks.filter(t=>t.status===s);
+  document.getElementById('cPending').textContent='（'+by('pending').length+'）';
+  document.getElementById('cProgress').textContent='（'+by('in_progress').length+'）';
+  document.getElementById('cDone').textContent='（'+by('submitted').length+'）';
+  const put=(id,list)=>{document.getElementById(id).innerHTML=list.length?list.map(card).join(''):'<div class="empty">暂无任务</div>';};
+  put('colPending',by('pending')); put('colProgress',by('in_progress')); put('colDone',by('submitted'));
+  renderStats();
+}
+async function load(){
+  try{
+    const j=await fetch('/api/state').then(r=>r.json());
+    const changed = j.version!==lastVersion;
+    if(changed && state){
+      j.tasks.forEach(t=>{ const old=state.tasks.find(o=>o.id===t.id); if(!old||old.updatedAt!==t.updatedAt) lastSeenAt[t.id]=Date.now(); });
+    }
+    state=j; lastVersion=j.version;
+    document.getElementById('sync').innerHTML='同步状态：<b>● 已同步</b> · 版本 v'+j.version+' · 最后同步 '+new Date().toLocaleTimeString('zh-CN',{hour12:false});
+    render();
+  }catch(e){
+    document.getElementById('sync').textContent='同步状态：连接失败，4 秒后重试（'+e.message+'）';
+  }
+}
+renderWho(); typeHint(); load(); setInterval(load,4000);
+</script>
+</body>
+</html>

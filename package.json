@@ -1,0 +1,1 @@
+{"description":"建模组任务管理系统：管理员发布、组员领取计时、提交终结、三栏看板、实时同步","engines":{"node":">=18"},"license":"UNLICENSED","main":"server.js","name":"jian-mo-zu-ren-wu-xi-tong","private":true,"scripts":{"start":"node server.js"},"version":"1.0.0"}
